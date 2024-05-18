@@ -1,0 +1,47 @@
+Based on the provided document, your main job is to retrieve parcel data for Lake County, Florida, and store it in a MongoDB database following specific formatting conventions. Here's a breakdown of the tasks you need to accomplish:
+
+1-Retrieve parcel data from the API endpoint:
+
+        Use the provided API endpoint to fetch data for parcels in Lake County, Florida.
+        The API response will include various attributes for each parcel, such as parcel ID, address, valuation details, and more.
+        Save the retrieved data in an array or suitable data structure for efficient processing.
+
+
+2-Scrape additional data from the county's property website:
+
+    For each parcel, you need to scrape additional data from the county's property website (https://lakecopropappr.com/property-details.aspx?AltKey=3815756).
+    Use the "ALTKEY" attribute from the API data to construct the URL for each parcel.
+    Scrape the following information from the website for each parcel:
+
+        Building value (totalAssessedValue)
+        Number of full bathrooms (fullBathrooms)
+        Number of half bathrooms (halfBathrooms)
+        Number of bedrooms (totalBedrooms)
+        Total Finished Living Area (livingArea)
+        Total Building area (buildingArea)
+        GARAGE FINISH
+        Sales information (transferDate and transferPrice)
+
+
+
+
+3-Rename and format attributes:
+
+    Rename the attributes according to the provided attribute naming convention reference (AttributeNamingConvention).
+    Ensure consistent formatting across all attributes.
+
+
+4-Store data in MongoDB:
+
+    Bulk upload the formatted parcel data to a MongoDB database.
+    Each parcel should be stored as a separate document, following the attribute naming convention.
+
+
+5-Create a recurring Azure Function:
+
+    Develop an Azure Function that periodically checks for updates to the parcel data on the county's property website.
+    If any parcel data has been updated within the last month (based on the "Sales Information" date), update the corresponding document in the MongoDB database.
+
+
+Note:
+    Please note that the provided document mentions the possibility of 150,000 to 200,000 parcels, which may require efficient data processing and storage techniques. Additionally, since the document mentions that you cannot open URLs, links, or videos, you should clarify with the client if you need to handle any specific file formats or if the provided information is sufficient.
