@@ -62,78 +62,79 @@ def rename_keys(item):
         
         
         
-        
-items = get_items()
-assert items is not None
-for item in tqdm(items):
-    alt_key = item['attributes']['ALTKEY']
-    soup = get_soup(alt_key)
-    try:
-        totalAssessedValue = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[0].select("td")[-1].get_text()
-        totalAssessedValue =   ''.join(char for char in totalAssessedValue if char.isdigit() or char == '.')  #float(numeric_value)
-    except:
-        totalAssessedValue = None
-        
-    try:
-        livingArea = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[0].select("td")[1].get_text(strip=True)
-        livingArea = livingArea.split(":")[-1].strip()
-    except:
-        livingArea = None
-        
-    try:
-        table = soup.select_one("#cphMain_repResidential_gvBuildingSections_0")
-    
-        for row in table:
-            if "GARAGE FINISH" in row.get_text():
-                GARAGE_FINISH = row.select("td")[-1].get_text(strip=True)
-        buildingArea = []
-        if table:
-            rows = table.select("tr.property_row, tr.property_row_alt")
-            for row in rows:
-                last_td = row.select_one("td:last-child")
-                if last_td:
-                    buildingArea.append(last_td.get_text(strip=True))
-        
-        buildingArea = sum(int(n) for n in buildingArea)
-    except:
-        buildingArea=None
-        
-    try:
-        totalBedrooms = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[0].get_text(strip=True)
-        totalBedrooms = totalBedrooms.split(":")[-1].strip()
-    except:
-        totalBedrooms=None
-        
-    try:
-        halfBathrooms = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[2].get_text(strip=True)
-        halfBathrooms = halfBathrooms.split(":")[-1].strip()
-    except:
-        halfBathrooms =None
-        
-    try:
-        fullBathrooms = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[1].get_text(strip=True)
-        fullBathrooms = fullBathrooms.split(":")[-1].strip()
-    except:
-        fullBathrooms = None
-        
-    try:
-        transferDate =  soup.select_one("#saleHist").select_one(".property_head").select_one("td").select("tr")[1].select("td")[1].get_text(strip=True)
-    except:
-        transferDate = None
+if __name__=="__main__":      
+    items = get_items()
+    assert items is not None
+    for item in tqdm(items):
+        alt_key = item['attributes']['ALTKEY']
+        soup = get_soup(alt_key)
+        try:
+            totalAssessedValue = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[0].select("td")[-1].get_text()
+            totalAssessedValue =   ''.join(char for char in totalAssessedValue if char.isdigit() or char == '.')  #float(numeric_value)
+        except:
+            totalAssessedValue = None
+            
+        try:
+            livingArea = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[0].select("td")[1].get_text(strip=True)
+            livingArea = livingArea.split(":")[-1].strip()
+        except:
+            livingArea = None
+            
+        try:
+            table = soup.select_one("#cphMain_repResidential_gvBuildingSections_0")
+            GARAGE_FINISH = None
+            for row in table:
+                if "GARAGE FINISH" in row.get_text():
+                    GARAGE_FINISH = row.select("td")[-1].get_text(strip=True)
+            buildingArea = []
+            if table:
+                rows = table.select("tr.property_row, tr.property_row_alt")
+                for row in rows:
+                    last_td = row.select_one("td:last-child")
+                    if last_td:
+                        buildingArea.append(last_td.get_text(strip=True))
+            
+            buildingArea = sum(int(n) for n in buildingArea)
+        except:
+            GARAGE_FINISH = None
+            buildingArea=None
+            
+        try:
+            totalBedrooms = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[0].get_text(strip=True)
+            totalBedrooms = totalBedrooms.split(":")[-1].strip()
+        except:
+            totalBedrooms=None
+            
+        try:
+            halfBathrooms = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[2].get_text(strip=True)
+            halfBathrooms = halfBathrooms.split(":")[-1].strip()
+        except:
+            halfBathrooms =None
+            
+        try:
+            fullBathrooms = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[1].get_text(strip=True)
+            fullBathrooms = fullBathrooms.split(":")[-1].strip()
+        except:
+            fullBathrooms = None
+            
+        try:
+            transferDate =  soup.select_one("#saleHist").select_one(".property_head").select_one("td").select("tr")[1].select("td")[1].get_text(strip=True)
+        except:
+            transferDate = None
 
-    
-    data = {
-            "totalAssessedValue":totalAssessedValue,
-            "livingArea":livingArea,
-            "totalBedrooms":totalBedrooms,
-            "halfBathrooms":halfBathrooms,
-            "fullBathrooms":fullBathrooms,
-            "garageSize":GARAGE_FINISH,
-            "transferDate":convert_date_format(transferDate),
-            "buildingArea":buildingArea
         
-                }
-    item_ = rename_keys(item)
-    item_ = {**item_,**data}
-    save_data(item_)
+        data = {
+                "totalAssessedValue":totalAssessedValue,
+                "livingArea":livingArea,
+                "totalBedrooms":totalBedrooms,
+                "halfBathrooms":halfBathrooms,
+                "fullBathrooms":fullBathrooms,
+                "garageSize":GARAGE_FINISH,
+                "transferDate":convert_date_format(transferDate),
+                "buildingArea":buildingArea
+            
+                    }
+        item_ = rename_keys(item)
+        item_ = {**item_,**data}
+        save_data(item_)
     

@@ -11,7 +11,9 @@ api_url = "https://services.arcgis.com/LBbVDC0hKPAnLRpO/arcgis/rest/services/par
 def get_items():
     response = requests.get(api_url)
     if response.ok == True:
-        return response.json()
+        return dict(response.json())["features"]
     else:
         return None
+if __name__=="__main__":
+    json.dump(get_items()["features"] , open("data_test.json" , "w"))
     
