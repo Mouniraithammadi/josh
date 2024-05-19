@@ -5,54 +5,32 @@ import bs4
 from bs4 import NavigableString
 from fetch_api import get_items
 from columns import column_mapping as clmn
-
+from tqdm import tqdm 
 url = "https://lakecopropappr.com/property-details.aspx"
 import re
-
+save_data = lambda data : open("data.jsonl" ,"a").write(json.dumps(data) + "\n")
 
 def convert_date_format(date_str):
     if date_str is None:
         return None
-    # Match the date string with regex
     match = re.match(r"(\d{2})/(\d{4})", date_str)
-
-    # If the match is successful
     if match:
         month, year = match.groups()
-
-        # Convert to YYYYMMDD format
         new_date_str = f"{year}{month}01"
-
         return new_date_str
     else:
         return None
 
 
-def get_proxy():
-    proxys = json.load(open("valid_proxys.json", "r"))
-    for proxy in proxys:
-        try:
-            response = requests.get('http://httpbin.org/ip', proxies={'http': proxy, 'https': proxy}, timeout=5)
-            if response.status_code == 200:
-                return proxy
-        except:
-            continue
-    assert False
-
-
-proxy_url = "http://67.43.236.20:30407"
 def get_soup(altKey):
-    proxies = {
-            "http": proxy_url,
-            "https": proxy_url
-              }
+    
     querystring = {"AltKey": altKey}
 
     payload = ""
     headers = {"cookie": "ASP.NET_SessionId=lan2gzpjd2qc5nl4y2otmu2l; cookiesession1=3DD8DD62ZIMQBLDXNYP0HKHI9UHG16D2"}
 
-    response = requests.request("GET", url, data=payload, headers=headers, params=querystring , proxies=proxies)  # , proxies=proxies
-    # open("html.txt" , "w").write(response.text)
+    response = requests.request("GET", url, data=payload, headers=headers, params=querystring )  
+    
     return bs4.BeautifulSoup(response.text, 'html.parser')
 
 
@@ -66,14 +44,29 @@ def extract_numeric_value(cell):
         if numeric_value:
             return float(numeric_value)
     return None
-# print(proxy_url)
+
+def rename_keys(item):
+    keys = list(clmn.keys())
+    new_item ={}
+    for key , value in item.items():
+        if key in keys:
+            new_item[clmn[key]] = value
+        else:
+            new_item[key] = value
+    return new_item
+        
+        
+        
+        
+        
+        
+        
+        
+        
 items = get_items()
 assert items is not None
-for item in items[2:3]:
-
+for item in tqdm(items):
     alt_key = item['attributes']['ALTKEY']
-    alt_key = "3815756"
-    # print(alt_key)
     soup = get_soup(alt_key)
     try:
         totalAssessedValue = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[0].select("td")[-1].get_text()
@@ -81,13 +74,12 @@ for item in items[2:3]:
     except:
         totalAssessedValue = None
         
-        
     try:
-          
         livingArea = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[0].select("td")[1].get_text(strip=True)
         livingArea = livingArea.split(":")[-1].strip()
     except:
         livingArea = None
+        
     try:
         table = soup.select_one("#cphMain_repResidential_gvBuildingSections_0")
     
@@ -95,7 +87,6 @@ for item in items[2:3]:
             if "GARAGE FINISH" in row.get_text():
                 GARAGE_FINISH = row.select("td")[-1].get_text(strip=True)
         buildingArea = []
-        
         if table:
             rows = table.select("tr.property_row, tr.property_row_alt")
             for row in rows:
@@ -106,21 +97,25 @@ for item in items[2:3]:
         buildingArea = sum(int(n) for n in buildingArea)
     except:
         buildingArea=None
+        
     try:
         totalBedrooms = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[0].get_text(strip=True)
         totalBedrooms = totalBedrooms.split(":")[-1].strip()
     except:
         totalBedrooms=None
+        
     try:
         halfBathrooms = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[2].get_text(strip=True)
         halfBathrooms = halfBathrooms.split(":")[-1].strip()
     except:
         halfBathrooms =None
+        
     try:
         fullBathrooms = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[1].get_text(strip=True)
         fullBathrooms = fullBathrooms.split(":")[-1].strip()
     except:
         fullBathrooms = None
+        
     try:
         transferDate =  soup.select_one("#saleHist").select_one(".property_head").select_one("td").select("tr")[1].select("td")[1].get_text(strip=True)
     except:
@@ -138,6 +133,7 @@ for item in items[2:3]:
             "buildingArea":buildingArea
         
                 }
-    
-    
+    item_ = rename_keys(item)
+    item_ = {**item_,**data}
+    save_data(item_)
     

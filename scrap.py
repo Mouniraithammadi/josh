@@ -40,7 +40,7 @@ def soup(altKey):
 
     return bs4.BeautifulSoup(response.text , "html.parser")
 
-proxy_url = get_proxy()
+
 items =get_items()
 assert items is not None
 for item in items:
