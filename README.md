@@ -7,9 +7,7 @@ A Python project for scraping and processing parcel data.
 Follow these instructions to set up and run the project on your local machine.
 
 ### Prerequisites
-
-Ensure you have Python installed on your machine. You can download it from [python.org](https://www.python.org/).
-
+Ensure you have run this code in a US  instance.
 ### Installation
 
 1. Clone the repository to your local machine:
