@@ -21,9 +21,10 @@ Ensure you have run this code in a US  instance.
     pip install -r requirements.txt
 
 ### Running the Scraper
-    To run the scraper, execute the following command:
-         ```bash
-         python scrap.py
+1. To run the scraper, execute the following command:
+
+    ```bash
+    python scrap.py
 ### Explanation of the Process
 
 1. Retrieve parcel data from the API endpoint:
