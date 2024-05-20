@@ -14,15 +14,16 @@ Ensure you have run this code in a US  instance.
 
    ```bash
    git clone https://github.com/your-username/your-repository.git
-   cd your-repository```
+   cd your-repository
 2. Install the required packages using pip:
    
     ```bash
-    pip install -r requirements.txt```
+    pip install -r requirements.txt
 
 ### Running the Scraper
     To run the scraper, execute the following command:
-        ```python scrap.py```
+         ```bash
+         python scrap.py
 ### Explanation of the Process
 
 1. Retrieve parcel data from the API endpoint:
