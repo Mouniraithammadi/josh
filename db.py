@@ -24,7 +24,17 @@ def update(row):
         return True 
     except:
         return False
-
+def update_by_date(row):
+    transferDate = row["transferDate"]
+    old_row  = collection.find_one({"ALTKEY": row["ALTKEY"]})
+    old_transferDate = old_row.get("transferDate")
+    if transferDate:
+        transferDate = int(transferDate)
+    if old_transferDate:
+        old_transferDate = int(old_transferDate)
+    if transferDate >= old_transferDate:
+        update(row=row)
+    
 if __name__=="__main__":
     # Read data from JSONL file
     with open('data.jsonl', 'r') as f:

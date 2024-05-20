@@ -42,6 +42,3 @@ Based on the provided document, your main job is to retrieve parcel data for Lak
     Develop an Azure Function that periodically checks for updates to the parcel data on the county's property website.
     If any parcel data has been updated within the last month (based on the "Sales Information" date), update the corresponding document in the MongoDB database.
 
-
-Note:
-    Please note that the provided document mentions the possibility of 150,000 to 200,000 parcels, which may require efficient data processing and storage techniques. Additionally, since the document mentions that you cannot open URLs, links, or videos, you should clarify with the client if you need to handle any specific file formats or if the provided information is sufficient.
