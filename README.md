@@ -13,8 +13,8 @@ Ensure you have run this code in a US  instance.
 1. Clone the repository to your local machine:
 
    ```bash
-   git clone https://github.com/your-username/your-repository.git
-   cd your-repository
+   git clone https://github.com/Mouniraithammadi/josh.git
+   cd josh
 2. Install the required packages using pip:
    
     ```bash
