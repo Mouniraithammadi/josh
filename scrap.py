@@ -8,6 +8,7 @@ from columns import column_mapping as clmn
 from tqdm import tqdm 
 url = "https://lakecopropappr.com/property-details.aspx"
 import re
+from db import insert , update
 save_data = lambda data : open("data.jsonl" ,"a").write(json.dumps(data) + "\n")
 
 def convert_date_format(date_str):
@@ -136,5 +137,6 @@ if __name__=="__main__":
                     }
         item_ = rename_keys(item)
         item_ = {**item_,**data}
+        update(item_)
         save_data(item_)
     
