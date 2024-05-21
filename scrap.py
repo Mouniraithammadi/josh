@@ -1,16 +1,18 @@
-# proxy website https://spys.one/free-proxy-list/US/
+# Importing required libraries
 import json
 import requests
 import bs4
 from bs4 import NavigableString
-from fetch_api import get_items
-from columns import column_mapping as clmn
-from tqdm import tqdm 
+from fetch_api import get_items # Importing a custom module for fetching API data
+from db.columns import column_mapping as clmn  # Importing column mapping dictionary
+from tqdm import tqdm # Importing tqdm for progress bar
 url = "https://lakecopropappr.com/property-details.aspx"
 import re
-from db import insert , update , update_by_date
-save_data = lambda data : open("data.jsonl" ,"a").write(json.dumps(data) + "\n")
+from db.db import insert , update , update_by_date # Importing database operations functions
 
+# Lambda function to save data to a JSONL file
+save_data = lambda data : open("docs/data.jsonl" ,"a").write(json.dumps(data) + "\n")
+# Function to convert date format
 def convert_date_format(date_str):
     if date_str is None:
         return None
@@ -22,7 +24,7 @@ def convert_date_format(date_str):
     else:
         return None
 
-
+# Function to get BeautifulSoup object from URL with AltKey parameter
 def get_soup(altKey):
     
     querystring = {"AltKey": altKey}
@@ -34,10 +36,10 @@ def get_soup(altKey):
     
     return bs4.BeautifulSoup(response.text, 'html.parser')
 
-
+# Function to extract text from BeautifulSoup element
 def get_text(element):
     return element.get_text(strip=True) if element else None
-
+# Function to extract numeric value from BeautifulSoup cell
 def extract_numeric_value(cell):
     if cell:
         text = cell.get_text(strip=True)
@@ -45,7 +47,7 @@ def extract_numeric_value(cell):
         if numeric_value:
             return float(numeric_value)
     return None
-
+# Function to rename keys in item dictionary based on column mapping
 def rename_keys(item):
     keys = list(clmn.keys())
     new_item ={}
@@ -56,12 +58,15 @@ def rename_keys(item):
             new_item[key] = value
     return new_item
         
-if __name__=="__main__":      
+if __name__=="__main__":
+    # Fetch items from the API      
     items = get_items()
     assert items is not None
+    # Iterate over items and extract data
     for item in tqdm(items):
         alt_key = item['attributes']['ALTKEY']
         soup = get_soup(alt_key)
+        # Extracting various data from the webpage using BeautifulSoup
         try:
             totalAssessedValue = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[0].select("td")[-1].get_text()
             totalAssessedValue =   ''.join(char for char in totalAssessedValue if char.isdigit() or char == '.')  #float(numeric_value)
@@ -116,7 +121,7 @@ if __name__=="__main__":
         except:
             transferDate = None
 
-        
+        # Constructing data dictionary
         data = {
                 "totalAssessedValue":totalAssessedValue,
                 "livingArea":livingArea,
@@ -128,8 +133,11 @@ if __name__=="__main__":
                 "buildingArea":buildingArea
             
                     }
+        # Renaming keys in item dictionary and merging with data dictionary
         item_ = rename_keys(item)
         item_ = {**item_,**data}
-        update(item_)
-        save_data(item_)
+        # Updating database and 
+        update_by_date(item_)
+        # saving data to JSONL file
+        # save_data(item_)
     

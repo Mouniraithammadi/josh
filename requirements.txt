@@ -1,5 +1,6 @@
-json 
 requests
 bs4
 pymongo
 dnspython
+json
+tqdm
