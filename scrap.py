@@ -8,8 +8,8 @@ from db.columns import column_mapping as clmn  # Importing column mapping dictio
 from tqdm import tqdm # Importing tqdm for progress bar
 url = "https://lakecopropappr.com/property-details.aspx"
 import re
-from db.db import insert , update , update_by_date # Importing database operations functions
-
+from db.db import insert , update , update_by_date , insert_batch# Importing database operations functions
+from datetime import datetime
 # Lambda function to save data to a JSONL file
 save_data = lambda data : open("docs/data.jsonl" ,"a").write(json.dumps(data) + "\n")
 # Function to convert date format
@@ -23,6 +23,16 @@ def convert_date_format(date_str):
         return new_date_str
     else:
         return None
+
+
+def sum_arr(data):
+    if data.count(None) == len(data):
+        return None
+    result = 0
+    for item in data:
+        if item:
+            result += int(item)
+    return result
 
 # Function to get BeautifulSoup object from URL with AltKey parameter
 def get_soup(altKey):
@@ -59,85 +69,124 @@ def rename_keys(item):
     return new_item
         
 if __name__=="__main__":
-    # Fetch items from the API      
+    # Fetch items from the API    
+    print("Fetching the items from the api . . .")  
     items = get_items()
     assert items is not None
+    batch = []
     # Iterate over items and extract data
-    for item in tqdm(items):
-        alt_key = item['attributes']['ALTKEY']
+    
+    print("Start the scraping . . . ")
+    for Item in tqdm(items[:20]):
+        item = Item['attributes']
+        alt_key = item['ALTKEY']
         soup = get_soup(alt_key)
+        build_data = []
         # Extracting various data from the webpage using BeautifulSoup
         try:
-            totalAssessedValue = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[0].select("td")[-1].get_text()
-            totalAssessedValue =   ''.join(char for char in totalAssessedValue if char.isdigit() or char == '.')  #float(numeric_value)
+            building_tables = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select(".property_building")
         except:
-            totalAssessedValue = None
+            building_tables = None
+        if building_tables:
+            index   = 1 
+            for build in building_tables: 
+                try:
+                    totalBuildingValue = build.select_one("table").select("tr")[0].select("td")[-1].get_text()
+                    totalBuildingValue =   ''.join(char for char in totalBuildingValue if char.isdigit() or char == '.')  #float(numeric_value)
+                except:
+                    totalBuildingValue = None
+                    
+                try:
+                    livingArea = build.select_one("table").select("tr")[2].select_one("table").select("tr")[0].select("td")[1].get_text(strip=True)
+                    livingArea = livingArea.split(":")[-1].strip()
+                except:
+                    livingArea = None
+                    
+                try:
+                    table = soup.select_one("#cphMain_repResidential_gvBuildingSections_0")
+                    GARAGE_FINISH = None
+                    for row in table:
+                        if "GARAGE FINISH" in row.get_text():
+                            GARAGE_FINISH = row.select("td")[-1].get_text(strip=True)
+                    buildingArea = []
+                    if table:
+                        rows = table.select("tr.property_row, tr.property_row_alt")
+                        for row in rows:
+                            last_td = row.select_one("td:last-child")
+                            if last_td:
+                                buildingArea.append(last_td.get_text(strip=True))
+                    
+                    buildingArea = sum(int(n) for n in buildingArea)
+                except:
+                    GARAGE_FINISH = None
+                    buildingArea=None
+                try:
+                    halfBathrooms = build.select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[2].get_text(strip=True)
+                    halfBathrooms = halfBathrooms.split(":")[-1].strip()
+                except:
+                    halfBathrooms =None
+                    
+                try:
+                    fullBathrooms = build.select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[1].get_text(strip=True)
+                    fullBathrooms = fullBathrooms.split(":")[-1].strip()
+                except:
+                    fullBathrooms = None
+                try:
+                    # totalBedrooms = build.select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[0].get_text(strip=True)
+                    # totalBedrooms = totalBedrooms.split(":")[-1].strip()
+                    totalBedrooms = str(int(halfBathrooms) + int(fullBathrooms))
+                except:
+                    totalBedrooms=None
+                build_data.append( {"totalBuildingValue":totalBuildingValue,
+                                    "livingArea":livingArea,
+                                    "totalBedrooms":totalBedrooms,
+                                    "halfBathrooms":halfBathrooms,
+                                    "fullBathrooms":fullBathrooms,
+                                    "garageSize":GARAGE_FINISH,
+                                    "buildingArea":buildingArea})
             
-        try:
-            livingArea = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[0].select("td")[1].get_text(strip=True)
-            livingArea = livingArea.split(":")[-1].strip()
-        except:
-            livingArea = None
-            
-        try:
-            table = soup.select_one("#cphMain_repResidential_gvBuildingSections_0")
-            GARAGE_FINISH = None
-            for row in table:
-                if "GARAGE FINISH" in row.get_text():
-                    GARAGE_FINISH = row.select("td")[-1].get_text(strip=True)
-            buildingArea = []
-            if table:
-                rows = table.select("tr.property_row, tr.property_row_alt")
-                for row in rows:
-                    last_td = row.select_one("td:last-child")
-                    if last_td:
-                        buildingArea.append(last_td.get_text(strip=True))
-            
-            buildingArea = sum(int(n) for n in buildingArea)
-        except:
-            GARAGE_FINISH = None
-            buildingArea=None
-            
-        try:
-            totalBedrooms = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[0].get_text(strip=True)
-            totalBedrooms = totalBedrooms.split(":")[-1].strip()
-        except:
-            totalBedrooms=None
-            
-        try:
-            halfBathrooms = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[2].get_text(strip=True)
-            halfBathrooms = halfBathrooms.split(":")[-1].strip()
-        except:
-            halfBathrooms =None
-            
-        try:
-            fullBathrooms = soup.select_one("#resBldgs").select_one(".property_head").select_one(".property_item").select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[1].get_text(strip=True)
-            fullBathrooms = fullBathrooms.split(":")[-1].strip()
-        except:
-            fullBathrooms = None
             
         try:
             transferDate =  soup.select_one("#saleHist").select_one(".property_head").select_one("td").select("tr")[1].select("td")[1].get_text(strip=True)
         except:
             transferDate = None
-
+        try:
+            transferPrice  =  soup.select_one("#saleHist").select_one(".property_head").select_one("td").select("tr")[1].select("td")[-1].get_text(strip=True)
+        except:
+            transferPrice  = None
+        transferDate = convert_date_format(transferDate)
+        if transferDate:
+            transferDateObject = datetime.strptime(transferDate, "%Y%m%d")
+        else:
+            transferDateObject= None
         # Constructing data dictionary
-        data = {
-                "totalAssessedValue":totalAssessedValue,
-                "livingArea":livingArea,
-                "totalBedrooms":totalBedrooms,
-                "halfBathrooms":halfBathrooms,
-                "fullBathrooms":fullBathrooms,
-                "garageSize":GARAGE_FINISH,
-                "transferDate":convert_date_format(transferDate),
-                "buildingArea":buildingArea
-            
-                    }
+        data = {"totalBuildingValue":sum_arr([rw["totalBuildingValue"] for rw in build_data]),
+                "livingArea":sum_arr([rw["livingArea"] for rw in build_data]),
+                "totalBedrooms":sum_arr([rw["totalBedrooms"] for rw in build_data]),
+                "halfBathrooms":sum_arr([rw["halfBathrooms"] for rw in build_data]),
+                "fullBathrooms":sum_arr([rw["fullBathrooms"] for rw in build_data]),
+                "garageSize":sum_arr([rw["garageSize"] for rw in build_data]),
+                "buildingArea":sum_arr([rw["buildingArea"] for rw in build_data]),
+                "transferDate":transferDate,
+                "transferPrice" : transferPrice ,
+                "transferDateObject":transferDateObject ,
+                "centroid":Item["centroid"]
+            }
+        
         # Renaming keys in item dictionary and merging with data dictionary
         item_ = rename_keys(item)
         item_ = {**item_,**data}
-        # Updating database and 
-        update_by_date(item_)
-        # saving data to JSONL file
-        # save_data(item_)
+        item_to_save = item_
+        if item_to_save["transferDateObject"]:
+            item_to_save["transferDateObject"] = item_to_save["transferDateObject"].isoformat()
+        
+        # save_data(item_to_save)
+        # append the items to the batch, to insert many rows in one time 
+        batch.append(item_)
+        if len(batch) >= 20:
+            insert_batch(batch)
+            batch = []
+    
+    if len(batch)>0:
+        insert_batch(batch)
     

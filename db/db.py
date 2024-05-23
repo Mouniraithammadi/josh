@@ -3,8 +3,7 @@ import pymongo
 from tqdm import tqdm 
 
 # MongoDB connection string
-mongo_url = "mongodb string url"
-
+mongo_url = "connection string"
 # Connect to MongoDB
 client = pymongo.MongoClient(mongo_url)
 db = client['lake']
@@ -23,7 +22,7 @@ def update(row):
     try:
         # Update a document if it exists, insert if it doesn't
         collection.update_one(
-            {"ALTKEY": row["ALTKEY"]},
+            {"altKey": row["altKey"]},
             {"$setOnInsert": row},
             upsert=True
         )
@@ -49,6 +48,26 @@ def update_by_date(row):
     if transferDate and old_transferDateand  and transferDate >= old_transferDate:
         update(row=row)
 
+
+
+
+
+# Function to insert or update in batches
+def insert_batch(records):
+    operations = []
+    for record in records:
+        alt_key = record['altKey']
+        new_transfer_date = record['transferDateObject']
+        
+        update_fields = {k: v for k, v in record.items() if k != 'transferDateObject'}
+        
+        operations.append(pymongo.UpdateOne(
+            {'altKey': alt_key, '$or': [{'transferDateObject': {'$lt': new_transfer_date}}, {'transferDateObject': {'$exists': False}}]},
+            {'$set': update_fields, '$setOnInsert': {'transferDateObject': new_transfer_date}},
+            upsert=True
+        ))
+    if operations:
+        collection.bulk_write(operations, ordered=False)
 if __name__ == "__main__":
     # Read data from JSONL file
     with open('../docs/data.jsonl', 'r') as f:
