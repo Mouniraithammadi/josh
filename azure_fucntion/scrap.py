@@ -10,8 +10,8 @@ url = "https://lakecopropappr.com/property-details.aspx"
 import re
 from db.db import insert , update , update_by_date , insert_batch# Importing database operations functions
 from datetime import datetime
-
-
+import Gdown
+batch_size = 1500
 # Function to convert date format
 def convert_date_format(date_str):
     if date_str is None:
@@ -68,16 +68,15 @@ def rename_keys(item):
             new_item[key] = value
     return new_item
         
-def main():
+def run(items):
     # Fetch items from the API    
-    print("Fetching the items from the api . . .")  
-    items = get_items()
-    assert items is not None
+    print("loading json file . . . .")  
+    # items = Gdown.get_json()
     batch = []
     # Iterate over items and extract data
     
     print("Start the scraping . . . ")
-    for Item in tqdm(items[:20]):
+    for Item in tqdm(items):
         item = Item['attributes']
         alt_key = item['ALTKEY']
         soup = get_soup(alt_key)
@@ -183,7 +182,7 @@ def main():
         
         # append the items to the batch, to insert many rows in one time 
         batch.append(item_)
-        if len(batch) >= 20:
+        if len(batch) >= batch_size:
             insert_batch(batch)
             batch = []
     
