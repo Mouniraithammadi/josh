@@ -3,14 +3,15 @@ import json
 import requests
 import bs4
 from bs4 import NavigableString
-from fetch_api import get_items # Importing a custom module for fetching API data
+# from fetch_api import get_items # Importing a custom module for fetching API data
 from db.columns import column_mapping as clmn  # Importing column mapping dictionary
 from tqdm import tqdm # Importing tqdm for progress bar
-url = "https://lakecopropappr.com/property-details.aspx"
 import re
 from db.db import insert , update , update_by_date , insert_batch# Importing database operations functions
 from datetime import datetime
 import Gdown
+url = "https://lakecopropappr.com/property-details.aspx"
+
 batch_size = 1500
 runing_size = 50
 num_threads = 15
