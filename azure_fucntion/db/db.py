@@ -3,7 +3,7 @@ import pymongo
 from tqdm import tqdm 
 
 # MongoDB connection string
-mongo_url = "connection string"
+mongo_url = "mongodb+srv://aithamadimounir3:ggfJCM3mbwVFwi2j@josh.i1n0gi3.mongodb.net/?retryWrites=true&w=majority&appName=josh"
 # Connect to MongoDB
 client = pymongo.MongoClient(mongo_url)
 db = client['lake']

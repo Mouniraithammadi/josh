@@ -12,6 +12,8 @@ from db.db import insert , update , update_by_date , insert_batch# Importing dat
 from datetime import datetime
 import Gdown
 batch_size = 1500
+runing_size = 50
+num_threads = 15
 # Function to convert date format
 def convert_date_format(date_str):
     if date_str is None:
@@ -69,16 +71,15 @@ def rename_keys(item):
     return new_item
         
 def run(items):
-    # Fetch items from the API    
-    print("loading json file . . . .")  
-    # items = Gdown.get_json()
+    
     batch = []
     # Iterate over items and extract data
     
     print("Start the scraping . . . ")
-    for Item in tqdm(items):
-        item = Item['attributes']
-        alt_key = item['ALTKEY']
+    for item in items:
+        
+        
+        alt_key = item['altKey']
         soup = get_soup(alt_key)
         build_data = []
         # Extracting various data from the webpage using BeautifulSoup
@@ -168,20 +169,22 @@ def run(items):
                 "buildingArea":sum_arr([rw["buildingArea"] for rw in build_data]),
                 "transferDate":transferDate,
                 "transferPrice" : transferPrice ,
-                "transferDateObject":transferDateObject ,
-                "centroid":Item["centroid"]
+                "transferDateObject":transferDateObject 
+                
             }
         
         # Renaming keys in item dictionary and merging with data dictionary
-        item_ = rename_keys(item)
-        item_ = {**item_,**data}
-        item_to_save = item_
-        if item_to_save["transferDateObject"]:
-            item_to_save["transferDateObject"] = item_to_save["transferDateObject"].isoformat()
+        # item_ = rename_keys(item)
+        # item_ = {**item_,**data}
+        # item_to_save = item_
+        for key , value in data.items():
+            item[key] = value
+        if item["transferDateObject"]:
+            item["transferDateObject"] = item["transferDateObject"].isoformat()
         
         
         # append the items to the batch, to insert many rows in one time 
-        batch.append(item_)
+        batch.append(item)
         if len(batch) >= batch_size:
             insert_batch(batch)
             batch = []
@@ -190,3 +193,21 @@ def run(items):
         insert_batch(batch)
     
 
+def split_array(arr, n_parts):
+    k, m = divmod(len(arr), n_parts)
+    return [arr[i * k + min(i, m):(i + 1) * k + min(i + 1, m)] for i in range(n_parts)]
+
+
+def main():
+    data = Gdown.get_json()
+    
+    data_splited = split_array(data, runing_size )
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=num_threads) as executor:
+        futures = [executor.submit(run, part) for part in data_splited]
+
+        for future in concurrent.futures.as_completed(futures):
+            try:
+                future.result()  # To catch any exceptions raised in the threads
+            except Exception as exc:
+                print(f'Generated an exception: {exc}')
