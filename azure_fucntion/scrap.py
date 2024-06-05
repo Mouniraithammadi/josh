@@ -7,7 +7,7 @@ from bs4 import NavigableString
 from db.columns import column_mapping as clmn  # Importing column mapping dictionary
 from tqdm import tqdm # Importing tqdm for progress bar
 import re
-# from db.db import insert , update , update_by_date , insert_batch# Importing database operations functions
+from db.db import insert , update , update_by_date , insert_batch# Importing database operations functions
 from datetime import datetime
 import Gdown
 import concurrent.futures
@@ -141,8 +141,7 @@ def run(items):
                 except:
                     fullBathrooms = None
                 try:
-                    # totalBedrooms = build.select_one("table").select("tr")[2].select_one("table").select("tr")[1].select("td")[0].get_text(strip=True)
-                    # totalBedrooms = totalBedrooms.split(":")[-1].strip()
+            
                     totalBedrooms = str(int(halfBathrooms) + int(fullBathrooms))
                 except:
                     totalBedrooms=None
@@ -183,9 +182,7 @@ def run(items):
             }
         
         # Renaming keys in item dictionary and merging with data dictionary
-        # item_ = rename_keys(item)
-        # item_ = {**item_,**data}
-        # item_to_save = item_
+        
         for key , value in data.items():
             item[key] = value
         if item["transferDateObject"]:
@@ -220,5 +217,3 @@ def main():
                 future.result()  # To catch any exceptions raised in the threads
             except Exception as exc:
                 print(f'Generated an exception: {exc}')
-# if __name__=="__main__":
-#     main()
