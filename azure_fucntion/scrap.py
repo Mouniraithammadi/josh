@@ -7,15 +7,23 @@ from bs4 import NavigableString
 from db.columns import column_mapping as clmn  # Importing column mapping dictionary
 from tqdm import tqdm # Importing tqdm for progress bar
 import re
-from db.db import insert , update , update_by_date , insert_batch# Importing database operations functions
+# from db.db import insert , update , update_by_date , insert_batch# Importing database operations functions
 from datetime import datetime
 import Gdown
+import concurrent.futures
 url = "https://lakecopropappr.com/property-details.aspx"
-
-batch_size = 1500
-runing_size = 50
-num_threads = 15
+import time
+batch_size = 500
+runing_size = 20
+num_threads = 20
 # Function to convert date format
+jsonL = open("dataL.jsonL" , "a")
+
+availebl =True
+insert_batch = lambda  batch :jsonL.write(json.dumps(batch) +"\n")
+   
+    
+        
 def convert_date_format(date_str):
     if date_str is None:
         return None
@@ -34,7 +42,7 @@ def sum_arr(data):
     result = 0
     for item in data:
         if item:
-            result += int(item)
+            result += float(item)
     return result
 
 # Function to get BeautifulSoup object from URL with AltKey parameter
@@ -77,7 +85,7 @@ def run(items):
     # Iterate over items and extract data
     
     print("Start the scraping . . . ")
-    for item in items:
+    for item in tqdm(items):
         
         
         alt_key = item['altKey']
@@ -204,7 +212,7 @@ def main():
     
     data_splited = split_array(data, runing_size )
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=num_threads) as executor:
+    with concurrent.futures.ThreadPoolExecutor() as executor:
         futures = [executor.submit(run, part) for part in data_splited]
 
         for future in concurrent.futures.as_completed(futures):
@@ -212,3 +220,5 @@ def main():
                 future.result()  # To catch any exceptions raised in the threads
             except Exception as exc:
                 print(f'Generated an exception: {exc}')
+# if __name__=="__main__":
+#     main()

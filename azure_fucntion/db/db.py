@@ -1,9 +1,9 @@
 import json
 import pymongo
 from tqdm import tqdm 
-
+import os
 # MongoDB connection string
-mongo_url = "mongodb+srv://aithamadimounir3:ggfJCM3mbwVFwi2j@josh.i1n0gi3.mongodb.net/?retryWrites=true&w=majority&appName=josh"
+mongo_url = "connection string"
 # Connect to MongoDB
 client = pymongo.MongoClient(mongo_url)
 db = client['lake']
@@ -48,12 +48,64 @@ def update_by_date(row):
     if transferDate and old_transferDateand  and transferDate >= old_transferDate:
         update(row=row)
 
+mongoDB_data_path = 'docs/mongoDB_data.json'
+def download_mongo_data():
+    data = list(collection.find())
+    for document in data:
+        document['_id'] = str(document['_id'])
 
+    
 
-
-
-# Function to insert or update in batches
+    with open(mongoDB_data_path, 'w') as file:
+        json.dump(data, file, indent=4)
+    return data
+def get_mongo_as_json():
+    if os.path.exists(mongoDB_data_path) == False:
+        return download_mongo_data()
+    else:
+        return json.load(open(mongoDB_data_path , "r"))
+    
+data = get_mongo_as_json()
+def search(altkey):
+    
+    for row in data:
+        try:
+            if row["altKey"] == altkey:
+                return row
+        except:
+            pass
+    return None
+def match_row(old , new):
+    if  new is None:
+        return False
+    for key , value in old.items():
+        if new[key] != value:
+            
+            return False
+    return True
 def insert_batch(records):
+    data_to_insert = []
+    for row in records:
+        if match_row(old=search(altkey=row["altKey"]) , new=row) is False:
+            data_to_insert.append(row)
+    operations = []
+    for record in data_to_insert:
+        # Assuming 'altKey' is the unique identifier
+        alt_key = record['altKey']
+
+        # Prepare the update operation
+        update_fields = {k: v for k, v in record.items() if k != 'altKey'}
+
+        operations.append(pymongo.UpdateOne(
+            {'altKey': alt_key},
+            {'$set': update_fields},
+            upsert=True
+        ))
+
+    if operations:
+        result = collection.bulk_write(operations, ordered=False)
+# Function to insert or update in batches
+def insert_batch2(records):
     operations = []
     for record in records:
         alt_key = record['altKey']
