@@ -6,6 +6,11 @@ from bs4 import NavigableString
 from fetch_api import get_items
 from columns import column_mapping as clmn
 from tqdm import tqdm 
+
+import helpers.date_helper
+import helpers.file_helper
+import helpers.string_helper
+import helpers.validation_helper
 url = "https://lakecopropappr.com/property-details.aspx"
 import re
 save_data = lambda data : open("data.jsonl" ,"a").write(json.dumps(data) + "\n")

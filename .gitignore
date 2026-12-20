@@ -1,3 +1,5 @@
 /profile
 /azure_fucntion/docs/LakeCounty.json
 /azure_fucntion/docs/LakeCounty.zip
+config.bat
+node_modules
